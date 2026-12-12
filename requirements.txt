@@ -1,0 +1,3 @@
+# Everything in this take-home runs on a laptop CPU with standard Python + numpy.
+numpy>=1.24
+# If you add optional plotting/testing/LLM-client packages, pin them in requirements-extra.txt.
