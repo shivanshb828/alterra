@@ -168,3 +168,39 @@ a clinical judgment for the customer.
 
 Dune misses 9 in 10 needed actions. Cirrus on its own catches 30% of needed
 actions (66% with harness nudges), consistent with step 5.
+
+### 7. Cost
+
+**Formula.** Per model call, (input - cached) x input price + cached x cached
+price + output x output price, divided by one million. `cached_input_tokens` is
+treated as part of `input_tokens`: it never exceeds input in any of the 17,071
+spans, even for agents caching about 56% of input. Billing cached tokens on top
+of input instead (sensitivity check) raises borealis to $0.058 and cirrus to
+$0.019 per task; atlas and dune do not cache. The cost ranking is unchanged.
+
+**Finding: atlas is double counted.** Every atlas call is logged twice, as an
+`agent.llm_call` span and a `provider.chat.completions` child span with the same
+`response_id` and identical token counts (3,920 of 3,920). Summing all spans
+gives atlas $84.72; counting each call once gives $42.36. Three independent
+counts agree on 13,151 model calls: unique response IDs, top-level spans, and
+`llm` events in the rollouts.
+
+**Decisions.**
+- Count each model call once (top-level spans only).
+- Include crashed attempts in spend (money was spent); they are small
+  ($0.01-$0.32 per agent). Cost per task = total spend / 600 task-trials.
+- Pair each pass-rate view with its own cost: observed cost includes post-nudge
+  calls; first-completion cost stops at the call where the agent first tried to
+  finish.
+
+| Agent | Observed $/task | $/success | First-completion $/task | $/success |
+|---|---|---|---|---|
+| atlas | $0.0706 | $0.0780 | $0.0697 | $0.0778 |
+| borealis | $0.0329 | $0.0359 | $0.0325 | $0.0358 |
+| cirrus | $0.0109 | $0.0141 | $0.0087 | $0.0134 |
+| dune | $0.0017 | $0.0027 | $0.0017 | $0.0027 |
+
+**Caveat.** Cost per success inherits the base-rate problem from step 6: a
+script that always does nothing costs $0 and "succeeds" 64% of the time. Dune's
+low cost per success comes mostly from unread charts and must be read together
+with its 9.8% catch rate on tasks needing action.

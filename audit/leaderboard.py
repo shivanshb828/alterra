@@ -304,3 +304,95 @@ def split_table(rows, title):
 
 split_table(first_completion, "STEP 6: FIRST-COMPLETION, split by what the task needed")
 split_table(chart_graded, "STEP 6: OBSERVED, split by what the task needed")
+
+# ---------------------------------------------------------------------------
+# STEP 7: cost.
+#
+# Formula (prices are $ per million tokens):
+#   cost = (input - cached) * input_price + cached * cached_price
+#          + output * output_price, all / 1,000,000
+# We treat cached_input_tokens as a SUBSET of input_tokens: cached never
+# exceeds input in any of the 17,071 spans, even for agents that cache ~56% of
+# their input. The other reading (cached billed on top of input) is printed as
+# a sensitivity check.
+#
+# Decisions:
+#   1. Count each model call once. Atlas logs every call twice: an
+#      agent.llm_call span plus a provider.chat.completions child span with the
+#      same response_id and identical token counts. Summing all spans doubles
+#      atlas's cost. We keep only top-level spans (parent_id is None).
+#   2. Include crashed attempts. That money was really spent, so cost per task
+#      is total spend / 600 task-trials, crashes included.
+#   3. Match cost to the pass-rate view. Observed cost includes post-nudge
+#      steps (agent + harness). First-completion cost stops at the model call
+#      where the agent first tried to finish.
+# ---------------------------------------------------------------------------
+spans = [json.loads(line) for line in open("data/spans.jsonl")]
+prices = json.load(open("data/prices.json"))
+
+
+def span_cost(s, cached_is_subset=True):
+    p = prices[s["model"]]
+    if cached_is_subset:
+        uncached = s["input_tokens"] - s["cached_input_tokens"]
+    else:
+        uncached = s["input_tokens"]
+    return (uncached * p["input"] + s["cached_input_tokens"] * p["cached_input"]
+            + s["output_tokens"] * p["output"]) / 1_000_000
+
+
+# Decision 1: keep one span per model call, and prove the children are copies.
+by_id = {s["span_id"]: s for s in spans}
+children = [s for s in spans if s["parent_id"] is not None]
+for c in children:
+    parent = by_id[c["parent_id"]]
+    for field in ("response_id", "input_tokens", "cached_input_tokens", "output_tokens"):
+        assert c[field] == parent[field], (c["span_id"], field)
+calls = [s for s in spans if s["parent_id"] is None]
+assert len({s["response_id"] for s in calls}) == len(calls), "a model call appears twice"
+
+
+def call_step(s):
+    """Span ids end in -s<step>; that number matches the llm event's step."""
+    return int(s["span_id"].rsplit("-s", 1)[1])
+
+
+calls_by_attempt = {}
+for s in calls:
+    calls_by_attempt.setdefault(s["attempt_id"], []).append(s)
+
+
+def attempt_cost(r, upto_first_completion=False, cached_is_subset=True):
+    mine = calls_by_attempt.get(r["attempt_id"], [])
+    if upto_first_completion and is_nudged(r):
+        nudge_step = next(e["step"] for e in r["events"] if e["type"] == "note")
+        mine = [s for s in mine if call_step(s) <= nudge_step]
+    return sum(span_cost(s, cached_is_subset) for s in mine)
+
+
+print("STEP 7: cost (all spend includes crashed attempts; per task = / 600)")
+print(f"  {'agent':9s} {'all spans':>10s} {'deduped':>9s} {'crash $':>8s} "
+      f"{'$/task':>8s} {'$/task alt':>10s}")
+cost_rows = {}
+for agent in AGENTS:
+    every_row = [r for r in rollouts if r["model"] == agent]       # crashes included
+    naive = sum(span_cost(s) for s in spans if s["model"] == agent)
+    total = sum(attempt_cost(r) for r in every_row)
+    crash = sum(attempt_cost(r) for r in every_row if r["outcome_class"] == "harness_error")
+    first = sum(attempt_cost(r, upto_first_completion=True) for r in every_row)
+    alt = sum(attempt_cost(r, cached_is_subset=False) for r in every_row)
+    cost_rows[agent] = {"total": total, "first": first}
+    print(f"  {agent:9s} ${naive:9.2f} ${total:8.2f} ${crash:7.2f} "
+          f"${total / 600:7.4f} ${alt / 600:9.4f}")
+print("  ('alt' = cached tokens billed on top of input instead of as part of it)\n")
+
+print("STEP 7: cost per task and per successful task")
+print(f"  {'agent':9s} {'OBSERVED $/task':>16s} {'$/success':>10s}   "
+      f"{'FIRST-COMPLETION $/task':>24s} {'$/success':>10s}")
+for agent in AGENTS:
+    obs_pass = sum(r["passed"] for r in chart_graded if r["model"] == agent)
+    fc_pass = sum(r["passed"] for r in first_completion if r["model"] == agent)
+    c = cost_rows[agent]
+    print(f"  {agent:9s} ${c['total'] / 600:15.4f} ${c['total'] / obs_pass:9.4f}   "
+          f"${c['first'] / 600:23.4f} ${c['first'] / fc_pass:9.4f}")
+print()
