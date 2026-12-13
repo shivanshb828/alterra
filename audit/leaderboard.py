@@ -185,3 +185,69 @@ print()
 
 pass_table(strict, "STEP 4: STRICT pass rate (unfinished = fail)")
 pass_table(chart_graded, "STEP 4: pass rate grading the chart every attempt left (headline)")
+
+# ---------------------------------------------------------------------------
+# STEP 5: harness nudges ("premature_final_reminder").
+#
+# What they are: when an agent tried to finish, the harness sometimes replied
+# "You declared completion, but this session never called a required tool.
+# Continue working." The agent then kept going and could change its answer.
+#
+# What we can establish: every nudge (all agents) came when the agent tried to
+# finish without having placed any order or message. That condition is
+# necessary but not sufficient: many no-order finishes were not nudged. The
+# exact trigger cannot be determined because neither the agent's completion
+# text nor the harness code is in the kit.
+#
+# Why it matters: "place no orders" is a valid answer under every protocol, so
+# the nudge pushes against correct behaviour, and it is a systematic agent-
+# harness interaction, not noise: cirrus was nudged on 41% of attempts versus
+# 0.7-3.2% for the others, and it mostly rescued cirrus's characteristic error
+# (finishing without ordering when an order was needed).
+#
+# What we report (nothing is deleted):
+#   - observed          : graded on the final chart (agent + harness system)
+#   - first completion  : graded on the chart at the agent's first attempt to
+#                         finish (underlying agent; sensitivity analysis)
+# Same rule for every agent.
+# ---------------------------------------------------------------------------
+def is_nudged(r):
+    return any(e["type"] == "note" for e in r["events"])
+
+
+def chart_at_first_completion(r):
+    """Rebuild the chart as it stood when the agent first tried to finish."""
+    if not is_nudged(r):
+        return r["end_state"]
+    first_nudge = next(i for i, e in enumerate(r["events"]) if e["type"] == "note")
+    before = r["events"][:first_nudge]
+    return {
+        "orders": [e["args"] for e in before if e.get("tool") == "place_order"],
+        "messages": [e["args"] for e in before if e.get("tool") == "message_clinician"],
+    }
+
+
+def grade_first_completion(r):
+    task = tasks[r["task_id"]]
+    return verify(task, chart_at_first_completion(r), now=datetime.fromisoformat(task["as_of"]))["passed"]
+
+
+# Check the rebuild is faithful: for un-nudged rows, replaying ALL events must
+# reproduce the logged end_state exactly.
+for r in attempts:
+    replay = {"orders": [e["args"] for e in r["events"] if e.get("tool") == "place_order"]}
+    assert replay["orders"] == r["end_state"]["orders"], r["attempt_id"]
+
+first_completion = [{**r, "passed": grade_first_completion(r)} for r in attempts]
+
+print("STEP 5: harness nudges")
+for agent in AGENTS:
+    mine = [r for r in attempts if r["model"] == agent]
+    nudged = [r for r in mine if is_nudged(r)]
+    effect = Counter((grade_first_completion(r), grade_at_as_of(r)) for r in nudged)
+    print(f"  {agent:9s} nudged {len(nudged):3d}/600 = {len(nudged) / 6:4.1f}%   "
+          f"rescued (wrong->right) {effect[(False, True)]:3d}   harmed (right->wrong) {effect[(True, False)]}")
+print()
+
+pass_table(chart_graded, "STEP 5: OBSERVED pass rate (agent + harness, same as step 4 headline)")
+pass_table(first_completion, "STEP 5: FIRST-COMPLETION pass rate (underlying agent)")

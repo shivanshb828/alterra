@@ -103,3 +103,39 @@ it is not simply stalling.
 | borealis | 61.5% | 91.5% | 67.0% |
 | cirrus | 77.0% | 77.0% | 100% |
 | dune | 63.7% | 63.7% | 100% |
+
+### 5. Harness nudges: observed result versus first completion
+
+**Finding.** When an agent tried to finish, the harness sometimes replied
+"You declared completion, but this session never called a required tool.
+Continue working." Every nudge, for every agent, came when the agent tried to
+finish without having placed any order or message. That condition is necessary
+but not sufficient: many such finishes were not nudged (for example 368 for
+atlas). The exact trigger cannot be established, because neither the agents'
+completion text nor the harness implementation is in the kit.
+
+**Why it is not noise.** Given a no-order finish, cirrus was nudged about 53% of
+the time (244 of 460) and atlas about 4% (15 of 383). Cirrus was nudged on 41%
+of all attempts versus 0.7-3.2% for the others. On 160 of cirrus's 244 nudges
+ordering nothing was already correct, so the nudge responds to "no order"
+(a valid answer under every protocol), not to errors. It mostly rescued
+cirrus's characteristic mistake: 77 attempts went from wrong to right and 7
+from right to wrong.
+
+**Decision.** Nothing is deleted. We report both:
+- *Observed* pass rate, graded on the final chart, which measures the deployed
+  agent + harness system and goes with the observed costs.
+- *First-completion* pass rate, graded on the chart as it stood when the agent
+  first tried to finish, applied identically to every agent. This is a
+  sensitivity analysis isolating the underlying agent.
+
+Because the customer is choosing a model to post-train, the first-completion
+rate is the fairer basis for ranking agents; the observed rate describes this
+specific harness.
+
+| Agent | Nudged | Rescued / harmed | Observed | First completion |
+|---|---|---|---|---|
+| atlas | 2.5% | 5 / 0 | 90.5% | 89.7% |
+| borealis | 3.2% | 5 / 0 | 91.5% | 90.7% |
+| cirrus | 40.7% | 77 / 7 | 77.0% | 65.3% |
+| dune | 0.7% | 0 / 1 | 63.7% | 63.8% |
