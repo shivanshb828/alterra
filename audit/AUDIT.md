@@ -139,3 +139,32 @@ specific harness.
 | borealis | 3.2% | 5 / 0 | 91.5% | 90.7% |
 | cirrus | 40.7% | 77 / 7 | 77.0% | 65.3% |
 | dune | 0.7% | 0 / 1 | 63.7% | 63.8% |
+
+### 6. Do-nothing baseline and the action / no-action split
+
+**Finding.** 77 of the 120 tasks require no orders, so an agent that never
+reads the chart and places nothing passes 64.2%. Dune's 63.7% is slightly below
+that floor. Dune made zero tool calls in 80% of attempts (other agents: 2-3%)
+and looked at labs in only 20%. 308 of its 382 passes came from attempts with no
+lab lookup. When it did read the labs, it was right on only 54 of 77 no-action
+tasks (about 70%), so its 94% on no-action tasks reflects mostly not reading
+the chart on a test where "nothing" is usually correct, not judgment.
+
+**Decision.** No grades change. Every table gains a do-nothing baseline row,
+pass rate split into tasks needing action versus none, and balanced accuracy
+(the mean of the two, on which guessing "nothing" scores 50%). The headline is
+not reweighted: the relative cost of a missed action versus an unneeded one is
+a clinical judgment for the customer.
+
+**Result (first completion).**
+
+| Agent | Needs action | Needs none | Balanced |
+|---|---|---|---|
+| atlas | 84.7% | 92.5% | 88.6% |
+| borealis | 87.9% | 92.2% | 90.1% |
+| cirrus | 29.8% | 85.2% | 57.5% |
+| dune | 9.8% | 94.0% | 51.9% |
+| do nothing | 0.0% | 100.0% | 50.0% |
+
+Dune misses 9 in 10 needed actions. Cirrus on its own catches 30% of needed
+actions (66% with harness nudges), consistent with step 5.

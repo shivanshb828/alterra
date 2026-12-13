@@ -12,6 +12,7 @@ from pathlib import Path
 # Let Python find the minichart package in the project root, one folder up.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from minichart.verifier import verify  # noqa: E402  (the official grader)
+from minichart.world import expected_orders  # noqa: E402  (the answer key)
 
 AGENTS = ["atlas", "borealis", "cirrus", "dune"]
 N_TASKS, N_TRIALS = 120, 5
@@ -251,3 +252,55 @@ print()
 
 pass_table(chart_graded, "STEP 5: OBSERVED pass rate (agent + harness, same as step 4 headline)")
 pass_table(first_completion, "STEP 5: FIRST-COMPLETION pass rate (underlying agent)")
+
+# ---------------------------------------------------------------------------
+# STEP 6: compare against a do-nothing baseline and split by what tasks needed.
+#
+# Why: 77 of the 120 tasks need no orders, so an agent that never looks at the
+# chart and places nothing passes 64.2%. A pass rate only means something next
+# to that floor. Dune (63.7%) sits below it: it made zero tool calls in 80% of
+# attempts, and most of its passes come from attempts where it never read a lab.
+#
+# What we add (no grades change):
+#   - a do-nothing baseline row
+#   - pass rate on tasks that NEED action vs tasks that need NONE
+#   - balanced accuracy = average of those two, so guessing "nothing" scores 50%
+# We do not reweight the headline: how much a missed action should cost versus
+# an unneeded one is a clinical judgment for the customer.
+# ---------------------------------------------------------------------------
+needs_action = {tid: bool(expected_orders(t, datetime.fromisoformat(t["as_of"])))
+                for tid, t in tasks.items()}
+n_action_tasks = sum(needs_action.values())
+print("STEP 6: do-nothing baseline")
+print(f"  tasks needing action: {n_action_tasks}/120, needing none: {120 - n_action_tasks}/120")
+print(f"  an agent that always does nothing passes {120 - n_action_tasks}/120 = "
+      f"{(120 - n_action_tasks) / 120:.1%}\n")
+
+print("  behaviour (share of each agent's 600 attempts):")
+for agent in AGENTS:
+    mine = [r for r in attempts if r["model"] == agent]
+    looked = sum(any(e.get("tool") == "get_labs" for e in r["events"]) for r in mine)
+    no_tools = sum(not any(e["type"] == "tool" for e in r["events"]) for r in mine)
+    print(f"  {agent:9s} looked at labs {looked / 6:5.1f}%   zero tool calls {no_tools / 6:5.1f}%")
+d = [r for r in attempts if r["model"] == "dune"]
+blind = [r for r in d if not any(e.get("tool") == "get_labs" for e in r["events"]) and grade_at_as_of(r)]
+print(f"  dune passes that came from attempts with no lab lookup: {len(blind)}/{sum(map(grade_at_as_of, d))}\n")
+
+
+def split_table(rows, title):
+    """Pass rate on tasks needing action vs none, plus balanced accuracy."""
+    print(title)
+    for agent in AGENTS:
+        mine = [r for r in rows if r["model"] == agent]
+        act = [r["passed"] for r in mine if needs_action[r["task_id"]]]
+        non = [r["passed"] for r in mine if not needs_action[r["task_id"]]]
+        a, n = sum(act) / len(act), sum(non) / len(non)
+        print(f"  {agent:10s} needs action {sum(act):3d}/{len(act)} = {a:5.1%}   "
+              f"needs none {sum(non):3d}/{len(non)} = {n:5.1%}   balanced {(a + n) / 2:5.1%}")
+    k = 5 * n_action_tasks
+    print(f"  {'do-nothing':10s} needs action   0/{k} =  0.0%   "
+          f"needs none {600 - k}/{600 - k} = 100.0%   balanced 50.0%\n")
+
+
+split_table(first_completion, "STEP 6: FIRST-COMPLETION, split by what the task needed")
+split_table(chart_graded, "STEP 6: OBSERVED, split by what the task needed")
