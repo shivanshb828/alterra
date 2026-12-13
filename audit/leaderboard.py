@@ -142,3 +142,46 @@ for (agent, ttype, direction), n in sorted(flips.items()):
 print(f"  total flips: {sum(flips.values())}\n")
 
 pass_table(regraded, "STEP 3b: pass rate after regrading at as_of")
+
+# ---------------------------------------------------------------------------
+# STEP 4: grade the attempts that never sent a final call.
+#
+# What they are: 198 rows, all borealis, outcome_class "no_final_call". The
+# agent worked normally (4-9 steps, same as its completed runs) and often
+# placed orders, but never made its final "done" call. The grading job only
+# graded episodes with a final call, so these were logged as failures without
+# anyone looking at the chart.
+#
+# Why we grade them: the verifier defines a pass purely by the chart the
+# episode left ("placed exactly the protocol's orders"). Skipping these was a
+# pipeline choice, not part of that definition. Unlike a harness crash, the
+# agent DID act on the chart, so there is a real result to grade.
+#
+# Why we still report the strict number: failing to sign off is the agent's
+# own fault and a real reliability problem. On tasks needing no action we also
+# cannot tell "decided to do nothing" from "stalled". So we report:
+#   - pass rate (chart graded)  : quality of clinical decisions
+#   - completion rate           : how often the agent signed off
+#   - strict pass rate          : unfinished episodes counted as failures
+# ---------------------------------------------------------------------------
+def grade_at_as_of(r):
+    """Grade the chart an attempt left, at its task's decision time."""
+    task = tasks[r["task_id"]]
+    return verify(task, r["end_state"], now=datetime.fromisoformat(task["as_of"]))["passed"]
+
+
+chart_graded = [{**r, "passed": grade_at_as_of(r)} for r in attempts]
+strict = [{**r, "passed": grade_at_as_of(r) and r["outcome_class"] == "completed"} for r in attempts]
+
+print("STEP 4: unfinished episodes")
+for agent in AGENTS:
+    mine = [r for r in attempts if r["model"] == agent]
+    done = sum(r["outcome_class"] == "completed" for r in mine)
+    unfinished = [r for r in mine if r["outcome_class"] == "no_final_call"]
+    ok = sum(grade_at_as_of(r) for r in unfinished)
+    print(f"  {agent:9s} completion rate {done}/{len(mine)} = {done / len(mine):5.1%}   "
+          f"unfinished but chart correct: {ok}/{len(unfinished)}")
+print()
+
+pass_table(strict, "STEP 4: STRICT pass rate (unfinished = fail)")
+pass_table(chart_graded, "STEP 4: pass rate grading the chart every attempt left (headline)")

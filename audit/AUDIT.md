@@ -70,3 +70,36 @@ test looked 965 days old, the grader expected `LAB_A1C`, and atlas was failed.
 "no order" decisions that had been failed) and 8 pass to fail (unneeded test
 orders the late clock had wrongly accepted). Atlas: 75.7% to 90.5%. No other
 agent changes.
+
+### 4. Unfinished episodes graded on the chart they left
+
+**Finding.** 198 rows (all borealis, 33% of its attempts) have
+`outcome_class = no_final_call`: the agent worked normally but never made its
+final "done" call, so the grading job skipped them and logged a failure without
+inspecting the chart. They are not a step limit (4-9 steps, the same range as
+borealis's completed runs) and not task-specific (spread over 101 tasks and all
+four types). Graded at `as_of`, 180 of the 198 charts are correct: 61/65 on
+tasks needing action and 119/133 on tasks needing none, in line with
+borealis's completed runs (133/150 and 236/252).
+
+**Decision.** Headline pass rate grades the chart every attempt left, because
+the verifier defines a pass by the chart alone. We also report completion rate
+and the strict pass rate (unfinished counted as failure).
+
+**Reasoning.** Unlike a harness crash (step 2), this is the agent's own fault,
+but the agent did act on the chart, so there is a real result to grade.
+Separating decision quality from sign-off reliability tells the customer
+something a single number would hide: borealis decides well but fails to finish
+a third of the time.
+
+**Caveat.** On tasks needing no action, an agent that stalls before acting is
+indistinguishable from one that decided to do nothing, so the chart-graded rate
+may overstate borealis on those tasks. The 61/65 on tasks needing action shows
+it is not simply stalling.
+
+| Agent | Strict pass rate | Chart-graded pass rate | Completion rate |
+|---|---|---|---|
+| atlas | 90.5% | 90.5% | 100% |
+| borealis | 61.5% | 91.5% | 67.0% |
+| cirrus | 77.0% | 77.0% | 100% |
+| dune | 63.7% | 63.7% | 100% |
