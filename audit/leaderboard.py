@@ -4,6 +4,14 @@ Each step prints its numbers so every figure in AUDIT.md can be traced here.
 Run from the project root:  python audit/leaderboard.py
 """
 import json
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+# Let Python find the minichart package in the project root, one folder up.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from minichart.verifier import verify  # noqa: E402  (the official grader)
 
 AGENTS = ["atlas", "borealis", "cirrus", "dune"]
 N_TASKS, N_TRIALS = 120, 5
@@ -73,3 +81,64 @@ for agent in AGENTS:
 print("  check passed: exactly one attempt per slot, 600 per agent\n")
 
 pass_table(attempts, "STEP 2: pass rate with crashes removed")
+
+
+# ---------------------------------------------------------------------------
+# STEP 3a: reproduce the logged grades.
+#
+# The grading pipeline called verify(task, end_state, now=graded_at). We rerun
+# exactly that and check we get the same `passed`. If we do, we understand
+# precisely how every logged grade was produced.
+# ---------------------------------------------------------------------------
+tasks = {t["task_id"]: t for t in (json.loads(line) for line in open("data/tasks.jsonl"))}
+
+print("STEP 3a: reproduce logged grades with verify(task, end_state, now=graded_at)")
+print("  outcome_class of kept rows:", dict(Counter(r["outcome_class"] for r in attempts)))
+match = mismatch = never_graded = 0
+for r in attempts:
+    if r["graded_at"] is None:        # the grading job never ran on this row
+        never_graded += 1
+        continue
+    task = tasks[r["task_id"]]
+    result = verify(task, r["end_state"], now=datetime.fromisoformat(r["graded_at"]))
+    if result["passed"] == r["passed"]:
+        match += 1
+    else:
+        mismatch += 1
+print(f"  graded rows: {match} match the log, {mismatch} do not")
+print(f"  rows with no graded_at (never graded): {never_graded}")
+print()
+
+# ---------------------------------------------------------------------------
+# STEP 3b: regrade with the correct clock, now = as_of.
+#
+# Why: the grading job passed its own run time as `now`. The rules define
+# `now` as the moment of decision (world.py docstring), and the agent was told
+# "It is now {as_of}". Only the hba1c rule reads `now`, and only atlas was
+# graded long after as_of (one batch on 2026-06-22), so we expect flips only
+# for atlas hba1c tasks. Rows that were never graded (graded_at is None) keep
+# their logged value here; step 4 deals with them.
+# ---------------------------------------------------------------------------
+def regrade(r):
+    """Grade a row at its task's decision time. Ungraded rows keep the log."""
+    if r["graded_at"] is None:
+        return r["passed"]
+    task = tasks[r["task_id"]]
+    return verify(task, r["end_state"], now=datetime.fromisoformat(task["as_of"]))["passed"]
+
+
+flips = Counter()
+regraded = []
+for r in attempts:
+    new = regrade(r)
+    if new != r["passed"]:
+        direction = "fail->pass" if new else "pass->fail"
+        flips[(r["model"], tasks[r["task_id"]]["type"], direction)] += 1
+    regraded.append({**r, "passed": new})   # copy of the row with the corrected grade
+
+print("STEP 3b: grades that change when now = as_of")
+for (agent, ttype, direction), n in sorted(flips.items()):
+    print(f"  {agent:9s} {ttype:9s} {direction}: {n}")
+print(f"  total flips: {sum(flips.values())}\n")
+
+pass_table(regraded, "STEP 3b: pass rate after regrading at as_of")

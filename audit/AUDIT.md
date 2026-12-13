@@ -43,3 +43,30 @@ dune), so server flakiness during cirrus's window cannot be separated from
 cirrus triggering the crash. We report crash rate as a separate reliability
 column, still count crashed attempts in cost, and recommend interleaving agents
 in future evaluation runs so this can be told apart.
+
+### 3. Grades rechecked: wrong grading clock for atlas
+
+**3a. Reproduction.** Rerunning `verify(task, end_state, now=graded_at)` reproduces
+all 2,202 graded rows exactly (0 mismatches). Logged grades are therefore fully
+explained by the verifier plus each row's `graded_at`. 198 rows (all borealis,
+`no_final_call`) have no `graded_at`: the grading job never ran on them and
+they were logged as failures by default (see step 4).
+
+**Finding.** The verifier's `now` argument is meant to be the moment of decision
+(`world.py`: "`now` is the moment of decision"), and each agent was told
+"It is now {as_of}". The grading pipeline instead passed its own run time.
+Only the hba1c rule depends on `now` ("latest HbA1c more than 365 days old");
+potassium, inr and aki compare labs with each other, which are frozen in the
+task. Borealis, cirrus and dune were graded at most 40 minutes after `as_of`.
+Atlas was graded in one batch on 2026-06-22, 357 to 2,650 days after `as_of`.
+
+Example: task `hba1c-0053`. The last HbA1c was drawn one hour before `as_of`, so
+the correct action is no order, which atlas did. Graded with a 2026 clock the
+test looked 965 days old, the grader expected `LAB_A1C`, and atlas was failed.
+
+**Decision.** Regrade every graded row with `now = as_of`.
+
+**Result.** 105 grades change, all atlas hba1c: 97 fail to pass (correct
+"no order" decisions that had been failed) and 8 pass to fail (unneeded test
+orders the late clock had wrongly accepted). Atlas: 75.7% to 90.5%. No other
+agent changes.
