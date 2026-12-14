@@ -530,3 +530,44 @@ for a, b in [("atlas", "borealis"), ("dune", "cirrus"), ("atlas", "cirrus")]:
     print(f"  {b:8s} - {a:8s} {d.mean() * 100:+5.1f} pts  "
           f"t-interval [{(d.mean() - T_CRIT_119 * se) * 100:+5.1f}, {(d.mean() + T_CRIT_119 * se) * 100:+5.1f}]")
 print()
+
+# ---------------------------------------------------------------------------
+# STEP 9: final leaderboard. Every number in the AUDIT.md summary tables is
+# printed here. Intervals are patient-level 95% (same seed as step 8).
+# ---------------------------------------------------------------------------
+fc = agent_stats(first_completion, slot_cost_first, "patient")
+ob = agent_stats(chart_graded, slot_cost, "patient")
+
+
+def share(rows, agent, test):
+    mine = [r for r in rows if r["model"] == agent]
+    return sum(test(r) for r in mine) / len(mine)
+
+
+print("=" * 100)
+print("FINAL LEADERBOARD (120 tasks x 5 trials per agent; 95% patient-level intervals)")
+print("=" * 100)
+print("Ranking view: FIRST COMPLETION (underlying agent)")
+print(f"  {'agent':9s} {'pass rate':>23s} {'$/task':>9s} {'$/success':>10s} {'needs action':>13s} {'balanced':>9s}")
+for agent in AGENTS:
+    p, (lo, hi) = fc[agent]["pass"]
+    mine = [r for r in first_completion if r["model"] == agent]
+    act = [r["passed"] for r in mine if needs_action[r["task_id"]]]
+    non = [r["passed"] for r in mine if not needs_action[r["task_id"]]]
+    a, n = sum(act) / len(act), sum(non) / len(non)
+    print(f"  {agent:9s} {p:6.1%} [{lo:5.1%}, {hi:5.1%}] ${fc[agent]['cost'][0]:8.4f} "
+          f"${fc[agent]['per_success'][0]:9.4f} {a:13.1%} {(a + n) / 2:9.1%}")
+print(f"  {'do-nothing':9s} {(120 - n_action_tasks) / 120:6.1%} {'':16s} {'$0':>9s} {'-':>10s} {0:13.1%} {0.5:9.1%}")
+
+print("\nDeployed view: OBSERVED (agent + this harness) and reliability")
+print(f"  {'agent':9s} {'pass rate':>23s} {'$/task':>9s} {'$/success':>10s} {'strict':>7s} "
+      f"{'completed':>10s} {'crashed':>8s} {'nudged':>7s}")
+for agent in AGENTS:
+    p, (lo, hi) = ob[agent]["pass"]
+    strict_rate = share(strict, agent, lambda r: r["passed"])
+    done = share(attempts, agent, lambda r: r["outcome_class"] == "completed")
+    crash_rate = sum(r["model"] == agent for r in crashes) / sum(r["model"] == agent for r in rollouts)
+    nudge_rate = share(attempts, agent, is_nudged)
+    print(f"  {agent:9s} {p:6.1%} [{lo:5.1%}, {hi:5.1%}] ${ob[agent]['cost'][0]:8.4f} "
+          f"${ob[agent]['per_success'][0]:9.4f} {strict_rate:7.1%} {done:10.1%} {crash_rate:8.1%} {nudge_rate:7.1%}")
+print()
