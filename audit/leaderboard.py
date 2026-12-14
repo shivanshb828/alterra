@@ -548,7 +548,7 @@ print("=" * 100)
 print("FINAL LEADERBOARD (120 tasks x 5 trials per agent; 95% patient-level intervals)")
 print("=" * 100)
 print("Ranking view: FIRST COMPLETION (underlying agent)")
-print(f"  {'agent':9s} {'pass rate':>23s} {'$/task':>9s} {'$/success':>10s} {'needs action':>13s} {'balanced':>9s}")
+print(f"  {'agent':9s} {'pass rate':>23s} {'$/task':>9s} {'$/success':>10s} {"pass, needs action":>19s} {'balanced':>9s}")
 for agent in AGENTS:
     p, (lo, hi) = fc[agent]["pass"]
     mine = [r for r in first_completion if r["model"] == agent]
@@ -556,8 +556,8 @@ for agent in AGENTS:
     non = [r["passed"] for r in mine if not needs_action[r["task_id"]]]
     a, n = sum(act) / len(act), sum(non) / len(non)
     print(f"  {agent:9s} {p:6.1%} [{lo:5.1%}, {hi:5.1%}] ${fc[agent]['cost'][0]:8.4f} "
-          f"${fc[agent]['per_success'][0]:9.4f} {a:13.1%} {(a + n) / 2:9.1%}")
-print(f"  {'do-nothing':9s} {(120 - n_action_tasks) / 120:6.1%} {'':16s} {'$0':>9s} {'-':>10s} {0:13.1%} {0.5:9.1%}")
+          f"${fc[agent]['per_success'][0]:9.4f} {a:19.1%} {(a + n) / 2:9.1%}")
+print(f"  {'do-nothing':9s} {(120 - n_action_tasks) / 120:6.1%} {'':16s} {'$0':>9s} {'-':>10s} {0:19.1%} {0.5:9.1%}")
 
 print("\nDeployed view: OBSERVED (agent + this harness) and reliability")
 print(f"  {'agent':9s} {'pass rate':>23s} {'$/task':>9s} {'$/success':>10s} {'strict':>7s} "

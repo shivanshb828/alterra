@@ -15,7 +15,7 @@ the number of passing attempts.
 on the chart as it stood when the agent first tried to finish, at the task's
 decision time, so harness nudges do not count (section 5).
 
-| Agent | Pass rate (95% CI) | $/task | $/success | Catches needed actions | Balanced |
+| Agent | Pass rate (95% CI) | $/task | $/success | Pass rate on tasks needing action | Balanced |
 |---|---|---|---|---|---|
 | atlas | 89.7% (86.9-92.0%) | $0.0697 | $0.0778 | 84.7% | 88.6% |
 | borealis | 90.7% (88.2-93.3%) | $0.0325 | $0.0358 | 87.9% | 90.1% |
@@ -70,7 +70,7 @@ problems in the logs and pipeline produced that picture:
 Post-train **borealis, conditionally**. On the underlying-agent view borealis
 and atlas cannot be separated on decision quality: borealis leads by 1.0
 points, but the paired 95% interval runs from -2.5 to +5.1. Both are far ahead
-of cirrus and dune, and both catch about 85-88% of tasks that need action.
+of cirrus and dune, and both pass about 85-88% of tasks that need action.
 Borealis does this for $0.033 per task against $0.070 for atlas, a gap far
 outside the noise.
 
@@ -83,8 +83,8 @@ assumption this data cannot test. If the customer needs an agent that is
 reliable without further training, or does not want to bet on fixing
 termination, **atlas** is the safer choice at roughly twice the cost.
 
-We recommend against cirrus and dune. Cirrus catches only 30% of needed
-actions on its own (66% with harness nudges that would not exist elsewhere),
+We recommend against cirrus and dune. Cirrus passes only 30% of tasks
+needing action on its own (66% with harness nudges that would not exist elsewhere),
 and dune made no tool calls in 80% of attempts and scores below the do-nothing
 baseline.
 
@@ -293,8 +293,8 @@ a clinical judgment for the customer.
 | dune | 9.8% | 94.0% | 51.9% |
 | do nothing | 0.0% | 100.0% | 50.0% |
 
-Dune misses 9 in 10 needed actions. Cirrus on its own catches 30% of needed
-actions (66% with harness nudges), consistent with step 5.
+Dune misses 9 in 10 needed actions. Cirrus on its own passes 30% of tasks
+needing action (66% with harness nudges), consistent with step 5.
 
 ### 7. Cost
 
@@ -330,7 +330,7 @@ counts agree on 13,151 model calls: unique response IDs, top-level spans, and
 **Caveat.** Cost per success inherits the base-rate problem from step 6: a
 script that always does nothing costs $0 and "succeeds" 64% of the time. Dune's
 low cost per success comes mostly from unread charts and must be read together
-with its 9.8% catch rate on tasks needing action.
+with its 9.8% pass rate on tasks needing action.
 
 ### 8. Uncertainty
 
