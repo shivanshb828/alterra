@@ -9,6 +9,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 # Let Python find the minichart package in the project root, one folder up.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from minichart.verifier import verify  # noqa: E402  (the official grader)
@@ -395,4 +397,136 @@ for agent in AGENTS:
     c = cost_rows[agent]
     print(f"  {agent:9s} ${c['total'] / 600:15.4f} ${c['total'] / obs_pass:9.4f}   "
           f"${c['first'] / 600:23.4f} ${c['first'] / fc_pass:9.4f}")
+print()
+
+# ---------------------------------------------------------------------------
+# STEP 8: uncertainty (95% intervals) by cluster bootstrap.
+#
+# Every pass rate is an estimate from a sample of tasks. To see how much it
+# could change with a different sample, we redraw the sample with replacement
+# many times, recompute, and keep the middle 95% of the results.
+#
+# What goes "in the hat" matters. Attempts are not independent: the 5 trials
+# of a task are near-copies, and the 120 tasks come from only 39 patients (one
+# patient supplies 20 tasks). Resampling single attempts makes intervals too
+# narrow. MAIN result: resample whole PATIENTS (all their tasks and trials move
+# together), because patients are what was sampled and the customer cares about
+# new patients. Task-level and attempt-level intervals are printed alongside to
+# show the conclusions do not depend on this choice.
+#
+# Comparisons are PAIRED: in each redraw both agents get the same patients, and
+# we take the difference. If its 95% interval includes zero, it is a tie.
+# A task-level paired t-test is printed as a familiar cross-check.
+# Fixed seed so every number reproduces exactly.
+# ---------------------------------------------------------------------------
+B = 4000
+patient_of = {tid: t["patient"]["patient_id"] for tid, t in tasks.items()}
+UNIT = {
+    "patient": lambda r: patient_of[r["task_id"]],
+    "task": lambda r: r["task_id"],
+    "attempt": lambda r: (r["task_id"], r["trial"]),
+}
+
+# Cost of each attempt SLOT, crashes included (a crashed try plus its retry).
+slot_cost = Counter()
+for r in rollouts:
+    slot_cost[(r["model"], r["task_id"], r["trial"])] += attempt_cost(r)
+slot_cost_first = Counter()
+for r in rollouts:
+    slot_cost_first[(r["model"], r["task_id"], r["trial"])] += attempt_cost(r, upto_first_completion=True)
+
+
+def cluster_totals(rows, agent, unit, costs):
+    """Per cluster: [passes, attempts, cost] for one agent, in a fixed cluster order."""
+    keys = sorted({UNIT[unit](r) for r in rows})
+    index = {k: i for i, k in enumerate(keys)}
+    t = np.zeros((len(keys), 3))
+    for r in rows:
+        if r["model"] == agent:
+            i = index[UNIT[unit](r)]
+            t[i] += (r["passed"], 1, costs[(agent, r["task_id"], r["trial"])])
+    return t
+
+
+def bootstrap_draws(n_clusters, seed):
+    """B redraws of cluster indices. Same seed -> same redraws for every agent (pairing)."""
+    return np.random.default_rng(seed).integers(0, n_clusters, size=(B, n_clusters))
+
+
+def interval(values):
+    lo, hi = np.percentile(values, [2.5, 97.5])
+    return lo, hi
+
+
+def agent_stats(rows, costs, unit, seed=0):
+    """Point estimate and 95% interval for pass rate, $/task and $/success."""
+    out = {}
+    for agent in AGENTS:
+        t = cluster_totals(rows, agent, unit, costs)
+        draws = t[bootstrap_draws(len(t), seed)].sum(axis=1)      # B x [passes, n, cost]
+        out[agent] = {
+            "pass": (t[:, 0].sum() / t[:, 1].sum(), interval(draws[:, 0] / draws[:, 1])),
+            "cost": (t[:, 2].sum() / t[:, 1].sum(), interval(draws[:, 2] / draws[:, 1])),
+            "per_success": (t[:, 2].sum() / t[:, 0].sum(), interval(draws[:, 2] / draws[:, 0])),
+        }
+    return out
+
+
+def paired_difference(rows, costs, a, b, unit, what="pass", seed=0):
+    """b minus a on the same redrawn clusters; returns point estimate and 95% interval."""
+    ta = cluster_totals(rows, a, unit, costs)
+    tb = cluster_totals(rows, b, unit, costs)
+    idx = bootstrap_draws(len(ta), seed)
+    da, db = ta[idx].sum(axis=1), tb[idx].sum(axis=1)
+    col = 0 if what == "pass" else 2
+    point = tb[:, col].sum() / tb[:, 1].sum() - ta[:, col].sum() / ta[:, 1].sum()
+    return point, interval(db[:, col] / db[:, 1] - da[:, col] / da[:, 1])
+
+
+for view, rows, costs in [("FIRST-COMPLETION", first_completion, slot_cost_first),
+                          ("OBSERVED", chart_graded, slot_cost)]:
+    print(f"STEP 8: {view} pass rate with 95% intervals")
+    stats = {u: agent_stats(rows, costs, u) for u in ("patient", "task", "attempt")}
+    for agent in AGENTS:
+        p, (lo, hi) = stats["patient"][agent]["pass"]
+        _, (tlo, thi) = stats["task"][agent]["pass"]
+        _, (alo, ahi) = stats["attempt"][agent]["pass"]
+        print(f"  {agent:9s} {p:5.1%}  patient [{lo:5.1%}, {hi:5.1%}]   "
+              f"task [{tlo:5.1%}, {thi:5.1%}]   attempt [{alo:5.1%}, {ahi:5.1%}]")
+    print(f"  cost per task and per success (patient-level intervals)")
+    for agent in AGENTS:
+        c, (clo, chi) = stats["patient"][agent]["cost"]
+        s, (slo, shi) = stats["patient"][agent]["per_success"]
+        print(f"  {agent:9s} ${c:.4f} [${clo:.4f}, ${chi:.4f}]   "
+              f"per success ${s:.4f} [${slo:.4f}, ${shi:.4f}]")
+    print()
+
+print("STEP 8: paired differences, FIRST-COMPLETION pass rate (second minus first)")
+pairs = [("atlas", "borealis"), ("atlas", "cirrus"), ("atlas", "dune"),
+         ("borealis", "cirrus"), ("borealis", "dune"), ("dune", "cirrus")]
+for a, b in pairs:
+    p, (lo, hi) = paired_difference(first_completion, slot_cost_first, a, b, "patient")
+    _, (tlo, thi) = paired_difference(first_completion, slot_cost_first, a, b, "task")
+    verdict = "tie (includes 0)" if lo <= 0 <= hi else (f"{b} better" if lo > 0 else f"{a} better")
+    print(f"  {b:8s} - {a:8s} {p * 100:+5.1f} pts  patient [{lo * 100:+5.1f}, {hi * 100:+5.1f}]  "
+          f"task [{tlo * 100:+5.1f}, {thi * 100:+5.1f}]  -> {verdict}")
+p, (lo, hi) = paired_difference(chart_graded, slot_cost, "atlas", "borealis", "patient")
+print(f"  OBSERVED borealis - atlas {p * 100:+5.1f} pts  patient [{lo * 100:+5.1f}, {hi * 100:+5.1f}]")
+p, (lo, hi) = paired_difference(first_completion, slot_cost_first, "atlas", "borealis", "patient", what="cost")
+print(f"  COST per task, borealis - atlas: ${p:+.4f}  patient [${lo:+.4f}, ${hi:+.4f}]\n")
+
+# Cross-check: classic paired t-test on per-task differences (120 pairs).
+# Each task has 5 trials per agent, so the mean of per-task differences equals
+# the overall difference. Ignores patient grouping, so compare it with the
+# task-level bootstrap above. t(0.975, df=119) = 1.980 from a t-table.
+T_CRIT_119 = 1.980
+print("STEP 8: cross-check, paired t-test on per-task differences (first completion)")
+for a, b in [("atlas", "borealis"), ("dune", "cirrus"), ("atlas", "cirrus")]:
+    rate = {}
+    for r in first_completion:
+        rate.setdefault((r["model"], r["task_id"]), []).append(r["passed"])
+    d = np.array([np.mean(rate[(b, t)]) - np.mean(rate[(a, t)]) for t in sorted(tasks)])
+    se = d.std(ddof=1) / np.sqrt(len(d))
+    print(f"  {b:8s} - {a:8s} {d.mean() * 100:+5.1f} pts  "
+          f"t-interval [{(d.mean() - T_CRIT_119 * se) * 100:+5.1f}, {(d.mean() + T_CRIT_119 * se) * 100:+5.1f}]")
 print()

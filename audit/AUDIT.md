@@ -204,3 +204,46 @@ counts agree on 13,151 model calls: unique response IDs, top-level spans, and
 script that always does nothing costs $0 and "succeeds" 64% of the time. Dune's
 low cost per success comes mostly from unread charts and must be read together
 with its 9.8% catch rate on tasks needing action.
+
+### 8. Uncertainty
+
+**Method.** 95% intervals by cluster bootstrap: redraw the sample with
+replacement 4,000 times, recompute, keep the middle 95% (fixed seed, so every
+number reproduces). Attempts are not independent: the 5 trials of a task are
+near-copies, and the 120 tasks come from only 39 patients, one of whom supplies
+20 tasks. The main intervals therefore resample whole patients, since patients
+are what was sampled and the customer cares about new patients. Task-level and
+attempt-level intervals are reported alongside. Attempt-level intervals are too
+narrow for cirrus and dune; task and patient level reach the same conclusions.
+
+Comparisons are paired: in each redraw both agents get the same patients and
+we take the difference, so shared difficulty cancels. A difference whose
+interval includes zero is a tie. A classic paired t-test on the 120 per-task
+differences is reported as a cross-check and matches the task-level bootstrap.
+With six pairwise comparisons some chance of a spurious result exists; the
+decisive gaps here clear zero by at least 17 points, and the close ones are
+already reported as ties.
+
+**Pass rate, first completion (patient-level 95% interval).**
+
+| Agent | Pass rate | 95% interval |
+|---|---|---|
+| atlas | 89.7% | 86.9-92.0% |
+| borealis | 90.7% | 88.2-93.3% |
+| cirrus | 65.3% | 57.6-71.7% |
+| dune | 63.8% | 52.7-72.9% |
+
+**Paired differences (first completion, patient level).**
+
+| Comparison | Difference | 95% interval | Verdict |
+|---|---|---|---|
+| borealis - atlas | +1.0 pts | -2.5 to +5.1 | tie |
+| cirrus - dune | +1.5 pts | -2.7 to +6.9 | tie |
+| atlas - cirrus | +24.3 pts | +18.8 to +30.8 | atlas better |
+| borealis - cirrus | +25.3 pts | +19.0 to +32.7 | borealis better |
+| atlas - dune | +25.8 pts | +17.7 to +35.8 | atlas better |
+| borealis - dune | +26.8 pts | +17.5 to +37.6 | borealis better |
+
+Paired t-test cross-check: borealis - atlas -2.5 to +4.5, cirrus - dune -3.0 to
++6.0. Cost per task, borealis - atlas: -$0.037 (-$0.040 to -$0.035), so
+borealis is cheaper beyond doubt.
