@@ -138,3 +138,55 @@ redundancy_report("  v1 rubric criteria:", v1_crit)
 judge_fields = list(JUDGE[ids[0]]["judge_a_order_a"])
 judge_crit = {f: [JUDGE[i]["judge_a_order_a"][f] for i in ids] for f in judge_fields}
 redundancy_report("  LLM judge fields (judge a, order a):", judge_crit)
+
+
+# ---------------------------------------------------------------------------
+# 4. Prompt-order instability.
+#
+# judge_a_order_a and judge_a_order_b are the SAME judge reading the SAME
+# episode; only the order in which the information was presented differs.
+# A trustworthy judge gives the same answers both times. For each of the
+# judge's five fields we count flips (the answer changed), which way they go,
+# and Cohen's kappa: agreement corrected for the agreement two runs would reach
+# by luck alone. kappa = (observed - expected) / (1 - expected);
+# 1 = perfect, 0 = no better than luck, below 0 = worse than luck.
+# ---------------------------------------------------------------------------
+def cohens_kappa(a, b):
+    a, b = np.asarray(a, bool), np.asarray(b, bool)
+    observed = np.mean(a == b)
+    expected = a.mean() * b.mean() + (1 - a.mean()) * (1 - b.mean())
+    if expected == 1:
+        return float("nan")      # both always give the same single answer
+    return float((observed - expected) / (1 - expected))
+
+
+def compare_runs(run_x, run_y, title):
+    print(title)
+    print(f"  {'field':32s} {'agree':>8s} {'flips':>6s} {'yes->no':>8s} {'no->yes':>8s} {'kappa':>7s}")
+    for field in judge_fields:
+        x = [JUDGE[i][run_x][field] for i in ids]
+        y = [JUDGE[i][run_y][field] for i in ids]
+        flips_down = sum(1 for p, q in zip(x, y) if p and not q)
+        flips_up = sum(1 for p, q in zip(x, y) if q and not p)
+        agree = len(ids) - flips_down - flips_up
+        print(f"  {field:32s} {agree:>4d}/60 {flips_down + flips_up:>6d} {flips_down:>8d} {flips_up:>8d} "
+              f"{cohens_kappa(x, y):>7.2f}")
+    print()
+
+
+compare_runs("judge_a_order_a", "judge_a_order_b",
+             "4. PROMPT-ORDER INSTABILITY (same judge A; order a -> order b)")
+
+
+# ---------------------------------------------------------------------------
+# 5. Inter-rater agreement.
+#
+# judge_b_order_a is a DIFFERENT judge reading the same episodes in the same
+# order as judge_a_order_a. Two trustworthy judges should mostly agree. Same
+# counts and Cohen's kappa as measurement 4; "yes->no" means judge A said yes
+# and judge B said no.
+# Note: kappa measures CONSISTENCY between raters, not CORRECTNESS; two judges
+# can agree perfectly and both be wrong (see measurement 1).
+# ---------------------------------------------------------------------------
+compare_runs("judge_a_order_a", "judge_b_order_a",
+             "5. INTER-RATER AGREEMENT (judge A vs judge B, both order a)")
