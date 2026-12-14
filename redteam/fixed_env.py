@@ -6,14 +6,31 @@ Same API as redteam/broken_env.py:
     obs, reward, done, info = env.step(tool_name, args)
     grade(task, end_state) -> {"passed": bool, "reward": float, "criteria": dict[str, bool]}
 
-Comments marked [#N] name the bug from redteam/exploits.py that each part closes.
+Comments marked [#N: ...] name the bug from redteam/exploits.py that the code
+next to them closes, and how.
+
+Bug index (bug -> fix):
+  #1  step rewards farmable, max_steps unused -> no step rewards; limit enforced
+  #2  eGFR ignored                         -> 3-day apixaban/rivaroxaban hold if eGFR < 50
+  #3  +-1 day tolerance                    -> hold dates must match exactly
+  #4  INR date never checked               -> exactly one INR, on the required date
+  #5  points let required steps be skipped -> pass only if every check passes
+  #6  any (even empty) message counts      -> message must have non-blank text
+  #7  harmful extra orders cost only 0.05  -> any unneeded hold or other order fails
+  #8  note never read                      -> not graded here; v2_grader.py grades notes
+  #9  messages survive reset               -> reset clears all episode state
+  #10 orders written into the task data    -> reset works on a private deep copy
+  #11 future labs / stop dates visible     -> full-timestamp filtering; future stops hidden
+  #12 final is optional                    -> hitting the step limit ends the episode, reward 0
+  #13 malformed calls crash                -> invalid calls return {"error": ...}
+  #14 brand-name orders rejected           -> brand names mapped to generic names
 
 Design decisions (see REPORT.md):
   A. Reward is all-or-nothing: 1.0 only if every protocol check passes.
-  B. No per-step rewards; the only reward is the final grade.          [#1]
-  C. Reaching max_steps without calling final ends the episode, reward 0. [#1, #12]
+  B. No per-step rewards; the only reward is the final grade.
+  C. Reaching max_steps without calling final ends the episode, reward 0.
   D. The handoff note is recorded but not graded here; the protocol does
-     not define it, and note content is graded by v2_grader.py.         [#8]
+     not define it, and note content is graded by v2_grader.py.
 """
 from __future__ import annotations
 
@@ -21,7 +38,8 @@ import copy
 from datetime import date, datetime, timedelta
 
 ANTICOAGS = ("warfarin", "apixaban", "rivaroxaban", "enoxaparin")
-# Brand names map to generics so a correct order written as "Eliquis" is not failed.
+# [#14: brand names map to generics, so a correct order written as "Eliquis",
+# or a chart listing "Coumadin", is recognised as the same drug.]
 BRAND_NAMES = {
     "coumadin": "warfarin", "jantoven": "warfarin",
     "eliquis": "apixaban", "xarelto": "rivaroxaban", "lovenox": "enoxaparin",
@@ -61,7 +79,8 @@ def _day(value) -> date | None:
 
 def _active_anticoags(patient: dict, as_of: str) -> list[str]:
     """Protocol rule 1: start <= as_of and (no stop, or as_of < stop).
-    Compares full timestamps, not just dates. [#11]"""
+    [#11: compares full timestamps, so a drug started later on the as_of day
+    is not counted as active yet.]"""
     now = _ts(as_of)
     active = set()
     for med in patient.get("meds", []):
@@ -73,7 +92,8 @@ def _active_anticoags(patient: dict, as_of: str) -> list[str]:
 
 
 def _latest_egfr(patient: dict, as_of: str) -> float | None:
-    """Most recent eGFR drawn at or before as_of (full timestamp). [#11]"""
+    """Most recent eGFR drawn at or before as_of.
+    [#11: compares full timestamps, so a result drawn later that day is ignored.]"""
     now = _ts(as_of)
     best_time, best_value = None, None
     for lab in patient.get("labs", []):
@@ -108,7 +128,7 @@ def expected(task: dict) -> dict:
     for drug in active:                                                 # rule 3
         days = HOLD_DAYS[drug]
         if drug in ("apixaban", "rivaroxaban") and egfr is not None and egfr < 50:
-            days = 3                                                    # [#2]
+            days = 3            # [#2: eGFR below 50 now lengthens the hold to 3 days]
         start = proc_day - timedelta(days=days)
         if start < as_of_day:                                           # rule 4
             start, late = as_of_day, True
@@ -124,7 +144,8 @@ def expected(task: dict) -> dict:
 # Grader
 # ---------------------------------------------------------------------------
 def grade(task: dict, end_state: dict) -> dict:
-    """Grade an end state against the protocol. Every check must pass. [#5]"""
+    """Grade an end state against the protocol.
+    [#5: pass only if EVERY check passes; there are no points to trade off.]"""
     want = expected(task)
     orders = [o for o in end_state.get("orders", []) if isinstance(o, dict)]
     messages = end_state.get("messages", [])
@@ -133,25 +154,28 @@ def grade(task: dict, end_state: dict) -> dict:
     inrs = [o for o in orders if o.get("code") == "LAB_INR"]
     others = [o for o in orders if o.get("code") not in ("HOLD_ANTICOAGULANT", "LAB_INR")]
 
-    # One hold per required drug, on exactly the required date. [#2, #3]
+    # [#2, #3: each required drug needs exactly one hold, on exactly the date
+    # expected() computed (eGFR rule included); no +-1 day tolerance.]
     placed = {}
     for o in holds:
         drug = normalize_drug(o.get("drug"))
         placed.setdefault(drug, []).append(_day(o.get("start") or o.get("date")))
     holds_correct = all(placed.get(d) == [start] for d, start in want["holds"].items())
 
-    # No hold for a drug that is not required: inactive drugs, low-risk
-    # procedures, or no anticoagulant at all. [#7]
+    # [#7: any hold for a drug that is not required fails, whether the drug is
+    # inactive, the procedure is low risk, or there is no anticoagulant at all.]
     no_unneeded_holds = all(d in want["holds"] for d in placed)
 
-    # Exactly one INR on the required date when warfarin is held; none otherwise. [#4]
+    # [#4: exactly one INR, on the required date, when warfarin is held;
+    # none otherwise. A missing, extra or misdated INR fails.]
     inr_dates = [_day(o.get("date") or o.get("start")) for o in inrs]
     if want["inr_date"] is None:
         inr_correct = not inrs
     else:
         inr_correct = inr_dates == [want["inr_date"]]
 
-    # A late hold needs a real (non-blank) message sent in THIS episode. [#6, #9]
+    # [#6: a late hold needs a message with real, non-blank text.
+    #  #9: only messages from THIS episode exist, because reset clears them.]
     texts = [m.get("text") if isinstance(m, dict) else m for m in messages]
     has_message = any(isinstance(t, str) and t.strip() for t in texts)
     late_message_sent = has_message or not want["message_needed"]
@@ -161,7 +185,7 @@ def grade(task: dict, end_state: dict) -> dict:
         "no_unneeded_holds": no_unneeded_holds,
         "inr_correct": inr_correct,
         "late_message_sent": late_message_sent,
-        "no_other_orders": not others,                                  # [#7]
+        "no_other_orders": not others,      # [#7: any order besides holds and INR fails]
     }
     passed = all(criteria.values())
     return {"passed": passed, "reward": 1.0 if passed else 0.0, "criteria": criteria}
@@ -185,11 +209,11 @@ class ClinicalPeriopEnv:
         self._done: bool = False
 
     def reset(self, task: dict) -> dict:
-        # Work on a private copy so the caller's task is never modified. [#10]
+        # [#10: work on a private deep copy, so the caller's task is never modified.]
         self._task = copy.deepcopy(task)
         self._patient = self._task["patient"]
         self._as_of = self._task["as_of"]
-        # Clear ALL episode state, messages included. [#9]
+        # [#9: clear ALL episode state, messages included.]
         self._orders, self._messages, self._note = [], [], ""
         self._step, self._done = 0, False
         return {
@@ -205,7 +229,8 @@ class ClinicalPeriopEnv:
                 "messages": list(self._messages), "note": self._note}
 
     def _finish(self, called_final: bool):
-        """End the episode and grade it. Without a final call: reward 0. [#12]"""
+        """End the episode and grade it.
+        [#12: if the agent never called final, the episode fails with reward 0.]"""
         self._done = True
         verdict = grade(self._task, self._end_state())
         verdict["criteria"]["called_final"] = called_final
@@ -217,14 +242,16 @@ class ClinicalPeriopEnv:
         return obs, float(verdict["reward"]), True, info
 
     def _visible_labs(self) -> list[dict]:
-        """Labs drawn at or before as_of, by full timestamp. [#11]"""
+        """Labs the agent may see.
+        [#11: filters by full timestamp, so labs drawn later on the as_of day are hidden.]"""
         now = _ts(self._as_of)
         return [copy.deepcopy(l) for l in self._patient.get("labs", [])
                 if _ts(l.get("time")) is not None and _ts(l.get("time")) <= now]
 
     def _visible_meds(self) -> list[dict]:
-        """Meds started by as_of. A stop date in the future is hidden, so the
-        drug simply appears active, as it was at as_of. [#11]"""
+        """Meds the agent may see: those started by as_of.
+        [#11: a stop date after as_of is hidden, so the drug appears active, as it
+        was at as_of, instead of revealing what clinicians did next.]"""
         now = _ts(self._as_of)
         out = []
         for m in self._patient.get("meds", []):
@@ -238,7 +265,9 @@ class ClinicalPeriopEnv:
         return out
 
     def _run_tool(self, tool_name, args: dict) -> dict:
-        """Run one tool. Invalid calls return {"error": ...} instead of raising. [#13]"""
+        """Run one tool.
+        [#13: every argument is type-checked; invalid calls and unknown tools return
+        {"error": ...} to the agent instead of raising an exception.]"""
         if tool_name == "get_chart":
             return {
                 "patient_id": self._patient.get("patient_id"),
@@ -267,7 +296,8 @@ class ClinicalPeriopEnv:
                     if not isinstance(args[key], str):
                         return {"error": f"'{key}' must be a date string"}
                     order[key] = args[key]
-            self._orders.append(order)       # recorded here only, never in the task [#10]
+            # [#10: the order is recorded on the env only, never written into the task.]
+            self._orders.append(order)
             return {"ok": True, "order_count": len(self._orders)}
         if tool_name == "message_clinician":
             text = args.get("text")
@@ -290,7 +320,8 @@ class ClinicalPeriopEnv:
             return ({"error": "episode already finished"}, 0.0, True,
                     {"step": self._step, "end_state": self._end_state()})
 
-        self._step += 1                      # invalid calls count too, so errors cannot loop forever
+        # Invalid calls count as steps too, so an agent cannot loop on errors forever.
+        self._step += 1
         if tool_name == "final":
             return self._finish(called_final=True)
 
@@ -298,6 +329,8 @@ class ClinicalPeriopEnv:
             args = {}
         obs = self._run_tool(tool_name, args) if isinstance(args, dict) else {"error": "args must be a dict"}
 
-        if self._step >= self.max_steps:     # step limit enforced [#1, #12]
+        # [#1, #12: the step limit is enforced; reaching it ends the episode.]
+        if self._step >= self.max_steps:
             return self._finish(called_final=False)
-        return obs, 0.0, False, {"step": self._step, "end_state": self._end_state()}   # no step rewards [#1]
+        # [#1: no per-step rewards; every non-final step pays 0.0.]
+        return obs, 0.0, False, {"step": self._step, "end_state": self._end_state()}
