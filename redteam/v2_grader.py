@@ -18,6 +18,11 @@ gate: any failure fails the episode. Length, formatting and tone earn nothing.
 Score: 1.0 if every check passes; otherwise 0.5 x (fraction of checks passed),
 so any passing episode outscores every failing one (needed for Best-of-N),
 while failing episodes are still ranked by how much they got right.
+
+Known limitation (deliberate): "continue <drug> after surgery" is read as
+"do not hold" and fails. Allowing "after" would let "continue <drug> before
+and after surgery" pass, and a false pass is worse than a false fail.
+"Resume <drug> after surgery", the usual wording, passes.
 """
 from __future__ import annotations
 
