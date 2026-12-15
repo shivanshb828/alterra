@@ -13,7 +13,8 @@ disposition ("urgent" or "routine").
                                         "disposition": "urgent"})
 
 Design (see DESIGN.md):
-  - Hidden state: every answer, the true condition, the dataset differential.
+  - Hidden state: every answer, the true condition, the dataset differential,
+    and the task id (it appears only in the end_state, for logging).
   - No reward until the episode ends; the grader scores the whole episode.
   - Budget: 10 questions. Asking an 11th ends the episode with reward 0.
   - Hard limit: 15 actions in total (errors count), then reward 0.
@@ -50,8 +51,9 @@ class DiagnosisEnv:
         self.trajectory = []                    # every action and what it returned
         self.actions_taken = 0
         self.done = False
+        # No task_id here: a unique case label would let a policy memorize
+        # "ddx-07 -> pulmonary embolism". It goes in the end_state for logs.
         return {
-            "task_id": self.task["task_id"],
             "age": self.task["age"],
             "sex": self.task["sex"],
             "chief_complaint": self.task["chief_complaint"],
@@ -119,6 +121,7 @@ class DiagnosisEnv:
     def _finish(self, ended_by, obs):
         self.done = True
         end_state = {
+            "task_id": self.task.get("task_id"),                     # for logs only; never shown to the agent
             "ended_by": ended_by,                                    # submit / question_budget / action_limit
             "submission": self.submission if ended_by == "submit" else None,
             "questions_asked": [qid for qid, _ in self.asked],
