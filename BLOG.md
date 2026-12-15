@@ -1,6 +1,6 @@
 # The grader is the product: notes from auditing, breaking and rebuilding clinical RL environments
 
-*Shivansh Bansal · Alterra Labs RL take-home · private, not for publication*
+*Shivansh Bansal · Alterra Labs RL take-home 
 
 I spent this project looking at three clinical AI systems, and every one of them had the same problem underneath. The number at first glance looked fine. But in reality, the system underneath  producing that number was wrong.
 
