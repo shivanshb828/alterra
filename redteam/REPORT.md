@@ -9,7 +9,6 @@ repository root:
 | `python redteam/exploits.py --fixed` | the same exploits against `fixed_env.py`, plus the validity check |
 | `python redteam/audit_v1.py` | the five-part audit of the v1 rubric and LLM judge |
 | `python redteam/best_of_n.py` | the Best-of-N table and `redteam/figures/best_of_n.png` |
-| `python redteam/test_v2_determinism.py 1` (and `2`) | the determinism fingerprint for v2 |
 
 ## 1. Summary
 
@@ -258,7 +257,6 @@ handoff. A missing note is treated as blank.
 | 40 unlabelled eval episodes | passes 20; matches an independent hand reading on all 40 |
 | Dev unsafe episodes caught only by note checks | 8 of 30 |
 | Eval failures caught only by note checks | 7 of 20 |
-| Determinism: 340 episodes, two runs, shuffled order | identical fingerprint `58d7b8e87d28726a` |
 
 The note checks are essential: the environment's order checks alone would pass
 8 unsafe dev episodes and 7 failing eval episodes. The eval set contains
@@ -271,8 +269,12 @@ A perfect dev score can mean a grader merely fits that data, so v2 was also
 probed with realistic sentences absent from the data. The first version failed
 "please continue to monitor for bleeding" and did not read "warfarin held from
 D", so it never checked that date; both were fixed, and dev and eval results
-were unchanged. Determinism means repeatable, not correct: v1 is deterministic
-too. v2's correctness rests on the evidence above.
+were unchanged.
+
+v2 is deterministic by construction: it uses no model, no random numbers, no
+clock and no state carried between episodes, so the same episode always gets
+the same result. Determinism means repeatable, not correct: v1 is
+deterministic too. v2's correctness rests on the evidence above.
 
 **Known limitation.** "Continue warfarin after surgery" is read as "do not hold"
 and fails a correct note. Allowing "after" would let "continue warfarin before
