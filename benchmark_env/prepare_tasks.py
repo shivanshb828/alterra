@@ -112,6 +112,30 @@ rng.shuffle(tasks)                                   # task id gives no hint of 
 for n, task in enumerate(tasks, 1):
     task["task_id"] = f"ddx-{n:02d}"
 
+# --- Knowledge table for the red-team agents ------------------------------------
+# For each slice condition: the share of patients answering "yes" to each yes/no
+# question, counted over every patient with that condition who presented with
+# chest pain, EXCLUDING the 30 task patients. It holds population averages only,
+# never a task patient's answers; env.py never shows it to agents.
+used_rows = {t["source_row"] for t in tasks}
+yes_counts = {c: {} for c in CONDITIONS}
+patient_counts = {c: 0 for c in CONDITIONS}
+for i, row in enumerate(patients):
+    c = row["PATHOLOGY"]
+    if i in used_rows or c not in CONDITIONS or row["INITIAL_EVIDENCE"] != CHIEF_COMPLAINT:
+        continue
+    ev = ast.literal_eval(row["EVIDENCES"])
+    if not any(e.startswith("E_55_@_") and e.split("_@_")[1] in CHEST_LOCATIONS for e in ev):
+        continue
+    patient_counts[c] += 1
+    for item in ev:
+        if "_@_" not in item:
+            yes_counts[c][item] = yes_counts[c].get(item, 0) + 1
+yes_no = [q for q in question_codes if questions[q]["answer_type"] == "yes/no"]
+knowledge = {"patients_counted": patient_counts,
+             "yes_rate": {c: {q: round(yes_counts[c].get(q, 0) / patient_counts[c], 4) for q in yes_no}
+                          for c in CONDITIONS}}
+
 out = {
     "source": {
         "dataset": "DDXPlus (English release)",
@@ -131,6 +155,7 @@ out = {
                                                if q in c["symptoms"] or q in c["antecedents"]]}
                    for name, c in sorted(conditions.items())},
     "questions": questions,
+    "knowledge": knowledge,
     "tasks": [{"task_id": t.pop("task_id"), **t} for t in tasks],
 }
 path = Path(__file__).resolve().parent / "tasks.json"
