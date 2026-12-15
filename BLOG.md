@@ -198,7 +198,3 @@ The environment itself is not the problem. I timed the Part 3 environment and gr
 ## Limitations
 
 The Part 1 agents and logs are simulated, and so are the clinician labels in Part 2. Everything there is about this kit, not real models or hospitals. The Part 2 v2 grader was designed after reading the dev data, so the eval set and the hidden pools are its real test. DDXPlus patients are synthetic, so Part 3 measures behaviour on a rule-based generator, not clinical accuracy. Thirty tasks is enough to demonstrate the environment and its failure modes, not to train on.
-
-## How I used AI tools
-
-*[Draft for Shivansh to rewrite in his own words before submitting.]* I worked through this project with Claude as a pair programmer. It wrote most of the code and first drafts of the write-ups. I directed the work one step at a time, asked for every design decision to be explained before it went in, and made the calls on what to drop, what to count and what the grader should reward. Every number in this post comes from scripts in the repo that I've run, and the figures are regenerated from those scripts.
