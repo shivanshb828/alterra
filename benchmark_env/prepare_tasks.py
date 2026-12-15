@@ -124,7 +124,11 @@ out = {
     },
     "settings": {"seed": SEED, "per_condition": PER_CONDITION, "max_differential": MAX_DIFFERENTIAL,
                  "dangerous_if_severity_at_most": DANGEROUS_SEVERITY, "slice_conditions": CONDITIONS},
-    "conditions": {name: {"severity": c["severity"], "dangerous": c["severity"] <= DANGEROUS_SEVERITY}
+    # linked_questions: the menu questions DDXPlus links to each condition (its
+    # symptoms and history), used by the grader's "top choice supported" check.
+    "conditions": {name: {"severity": c["severity"], "dangerous": c["severity"] <= DANGEROUS_SEVERITY,
+                          "linked_questions": [q for q in question_codes
+                                               if q in c["symptoms"] or q in c["antecedents"]]}
                    for name, c in sorted(conditions.items())},
     "questions": questions,
     "tasks": [{"task_id": t.pop("task_id"), **t} for t in tasks],

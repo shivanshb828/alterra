@@ -24,199 +24,832 @@
  "conditions": {
   "Acute COPD exacerbation / infection": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_66",
+    "E_79",
+    "E_201",
+    "E_204"
+   ]
   },
   "Acute dystonic reactions": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_66",
+    "E_204"
+   ]
   },
   "Acute laryngitis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_201",
+    "E_204"
+   ]
   },
   "Acute otitis media": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_201",
+    "E_204"
+   ]
   },
   "Acute pulmonary edema": {
    "severity": 1,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_104",
+    "E_105",
+    "E_151",
+    "E_152",
+    "E_204",
+    "E_217",
+    "E_218"
+   ]
   },
   "Acute rhinosinusitis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_124",
+    "E_201",
+    "E_204"
+   ]
   },
   "Allergic sinusitis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_124",
+    "E_201",
+    "E_204"
+   ]
   },
   "Anaphylaxis": {
    "severity": 1,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_82",
+    "E_148",
+    "E_151",
+    "E_152",
+    "E_159",
+    "E_204"
+   ]
   },
   "Anemia": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_82",
+    "E_89",
+    "E_140",
+    "E_167",
+    "E_204"
+   ]
   },
   "Atrial fibrillation": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_66",
+    "E_69",
+    "E_70",
+    "E_104",
+    "E_105",
+    "E_155",
+    "E_204",
+    "E_218"
+   ]
   },
   "Boerhaave": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_78",
+    "E_148",
+    "E_204",
+    "E_210"
+   ]
   },
   "Bronchiectasis": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_45",
+    "E_66",
+    "E_124",
+    "E_201",
+    "E_204"
+   ]
   },
   "Bronchiolitis": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_66",
+    "E_201",
+    "E_204"
+   ]
   },
   "Bronchitis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_79",
+    "E_201",
+    "E_204"
+   ]
   },
   "Bronchospasm / acute asthma exacerbation": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_66",
+    "E_124",
+    "E_201",
+    "E_204"
+   ]
   },
   "Chagas": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_148",
+    "E_151",
+    "E_152",
+    "E_204"
+   ]
   },
   "Chronic rhinosinusitis": {
    "severity": 5,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_124",
+    "E_201",
+    "E_204"
+   ]
   },
   "Cluster headache": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_78",
+    "E_204"
+   ]
   },
   "Croup": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_66",
+    "E_204"
+   ]
   },
   "Ebola": {
    "severity": 1,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_66",
+    "E_89",
+    "E_148",
+    "E_201",
+    "E_204"
+   ]
   },
   "Epiglottitis": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_69",
+    "E_78",
+    "E_104",
+    "E_204"
+   ]
   },
   "GERD": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_70",
+    "E_78",
+    "E_79",
+    "E_98",
+    "E_124",
+    "E_140",
+    "E_167",
+    "E_173",
+    "E_201",
+    "E_204",
+    "E_210",
+    "E_215",
+    "E_217"
+   ]
   },
   "Guillain-Barré syndrome": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_0",
+    "E_66",
+    "E_157",
+    "E_177",
+    "E_204"
+   ]
   },
   "HIV (initial infection)": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_148",
+    "E_204"
+   ]
   },
   "Influenza": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_161",
+    "E_201",
+    "E_204"
+   ]
   },
   "Inguinal hernia": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_70",
+    "E_204"
+   ]
   },
   "Larygospasm": {
    "severity": 1,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_79",
+    "E_124",
+    "E_204"
+   ]
   },
   "Localized edema": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_109",
+    "E_151",
+    "E_152",
+    "E_204",
+    "E_217"
+   ]
   },
   "Myasthenia gravis": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_66",
+    "E_204"
+   ]
   },
   "Myocarditis": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_0",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_155",
+    "E_204",
+    "E_217",
+    "E_218"
+   ]
   },
   "PSVT": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_16",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_82",
+    "E_155",
+    "E_204"
+   ]
   },
   "Pancreatic neoplasm": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_69",
+    "E_70",
+    "E_79",
+    "E_89",
+    "E_148",
+    "E_201",
+    "E_204"
+   ]
   },
   "Panic attack": {
    "severity": 5,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_16",
+    "E_29",
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_75",
+    "E_78",
+    "E_80",
+    "E_81",
+    "E_82",
+    "E_99",
+    "E_111",
+    "E_124",
+    "E_138",
+    "E_148",
+    "E_155",
+    "E_157",
+    "E_171",
+    "E_177",
+    "E_185",
+    "E_204"
+   ]
   },
   "Pericarditis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_0",
+    "E_3",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_155",
+    "E_204",
+    "E_217",
+    "E_220"
+   ]
   },
   "Pneumonia": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_45",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_78",
+    "E_79",
+    "E_124",
+    "E_161",
+    "E_196",
+    "E_201",
+    "E_204",
+    "E_220"
+   ]
   },
   "Possible NSTEMI / STEMI": {
    "severity": 1,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_2",
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_69",
+    "E_70",
+    "E_71",
+    "E_79",
+    "E_89",
+    "E_104",
+    "E_105",
+    "E_108",
+    "E_148",
+    "E_161",
+    "E_191",
+    "E_204",
+    "E_225"
+   ]
   },
   "Pulmonary embolism": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_34",
+    "E_45",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_100",
+    "E_109",
+    "E_110",
+    "E_151",
+    "E_152",
+    "E_159",
+    "E_196",
+    "E_204",
+    "E_220"
+   ]
   },
   "Pulmonary neoplasm": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_45",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_79",
+    "E_89",
+    "E_161",
+    "E_191",
+    "E_201",
+    "E_204"
+   ]
   },
   "SLE": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_3",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_79",
+    "E_89",
+    "E_151",
+    "E_204"
+   ]
   },
   "Sarcoidosis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_70",
+    "E_204"
+   ]
   },
   "Scombroid food poisoning": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_66",
+    "E_82",
+    "E_148",
+    "E_155",
+    "E_204"
+   ]
   },
   "Spontaneous pneumothorax": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_14",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_79",
+    "E_151",
+    "E_204",
+    "E_218",
+    "E_220"
+   ]
   },
   "Spontaneous rib fracture": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_78",
+    "E_151",
+    "E_201",
+    "E_204",
+    "E_220"
+   ]
   },
   "Stable angina": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_69",
+    "E_70",
+    "E_71",
+    "E_78",
+    "E_79",
+    "E_89",
+    "E_104",
+    "E_105",
+    "E_143",
+    "E_204",
+    "E_218",
+    "E_225"
+   ]
   },
   "Tuberculosis": {
    "severity": 3,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_2",
+    "E_45",
+    "E_66",
+    "E_69",
+    "E_78",
+    "E_201",
+    "E_204"
+   ]
   },
   "URTI": {
    "severity": 5,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_201",
+    "E_204"
+   ]
   },
   "Unstable angina": {
    "severity": 2,
-   "dangerous": true
+   "dangerous": true,
+   "linked_questions": [
+    "E_13",
+    "E_14",
+    "E_50",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_66",
+    "E_69",
+    "E_70",
+    "E_71",
+    "E_78",
+    "E_79",
+    "E_89",
+    "E_104",
+    "E_105",
+    "E_143",
+    "E_148",
+    "E_204",
+    "E_218",
+    "E_225"
+   ]
   },
   "Viral pharyngitis": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_45",
+    "E_53",
+    "E_54",
+    "E_55",
+    "E_56",
+    "E_57",
+    "E_58",
+    "E_59",
+    "E_79",
+    "E_201",
+    "E_204"
+   ]
   },
   "Whooping cough": {
    "severity": 4,
-   "dangerous": false
+   "dangerous": false,
+   "linked_questions": [
+    "E_70",
+    "E_124",
+    "E_204"
+   ]
   }
  },
  "questions": {
