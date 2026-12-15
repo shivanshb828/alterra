@@ -2,7 +2,7 @@
 
 *Shivansh Bansal · Alterra Labs RL take-home · private, not for publication*
 
-I spent this project looking at three clinical AI systems, and every one of them had the same problem underneath. The number at the top looked fine. The thing producing that number was wrong.
+I spent this project looking at three clinical AI systems, and every one of them had the same problem underneath. The number at first glance looked fine. But in reality, the system underneath  producing that number was wrong.
 
 In Part 1 it was a leaderboard that ranked four agents almost backwards. In Part 2 it was an RL environment that paid an agent eight times more for spamming a lab lookup than for treating the patient, plus an LLM judge that agreed with clinicians less often than a coin. In Part 3 I took an open diagnosis dataset and rebuilt it into an environment where I tried hard to make that failure impossible, and then went looking for the ways it still isn't.
 
